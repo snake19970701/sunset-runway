@@ -1,0 +1,70 @@
+name: Build dossier
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-dossier
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch vendor helper from the competition kit
+        run: |
+          curl -fsSL https://make.fun/c/best-flight-game-20261219-1200/kit -o /tmp/kit.zip
+          unzip -l /tmp/kit.zip
+          rm -rf /tmp/kit && mkdir -p /tmp/kit
+          unzip -o /tmp/kit.zip -d /tmp/kit
+          find /tmp/kit -type f | sort
+          VENDOR=$(find /tmp/kit -path '*vendor/makefun-game.ts' | head -n 1)
+          test -n "$VENDOR"
+          mkdir -p vendor
+          cp "$VENDOR" vendor/makefun-game.ts
+          wc -l vendor/makefun-game.ts
+      - name: Syntax-check the game script
+        run: |
+          python3 - <<'PY'
+          import re
+          html = open('game/index.html').read()
+          js = re.search(r'<script>(.*)</script>', html, re.S).group(1)
+          open('/tmp/game.js', 'w').write(js)
+          PY
+          node --check /tmp/game.js
+      - name: Capture screenshots
+        run: |
+          mkdir -p screenshots
+          for pair in "01-menu menu" "02-flight flight" "03-rings rings" "04-landing landing"; do
+            set -- $pair
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+              --window-size=1280,720 --virtual-time-budget=4000 \
+              --screenshot="/tmp/$1.png" "file://$GITHUB_WORKSPACE/game/index.html?scene=$2"
+            ffmpeg -y -loglevel error -i "/tmp/$1.png" -q:v 6 "screenshots/$1.jpg"
+          done
+          ls -l screenshots
+      - name: Build and verify the dossier
+        run: |
+          MAKEFUN_OUTPUT_DIR="$GITHUB_WORKSPACE/output" node main.ts
+          find output -type f | sort
+          cat output/dossier.json
+      - name: Commit vendor helper and screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor screenshots
+          if git diff --cached --quiet; then
+            echo "No vendor or screenshot changes"
+          else
+            git commit -m "Add kit vendor helper and game screenshots [skip ci]"
+            git push
+          fi
