@@ -23,7 +23,7 @@ jobs:
       - name: Fetch vendor helper from the competition kit
         run: |
           curl -fsSL https://make.fun/c/best-flight-game-20261219-1200/kit -o /tmp/kit.bin
-          file /tmp/kit.bin; ls -l /tmp/kit.bin; head -c 300 /tmp/kit.bin; echo
+          file /tmp/kit.bin; ls -l /tmp/kit.bin
           rm -rf /tmp/kit && mkdir -p /tmp/kit
           if unzip -o /tmp/kit.bin -d /tmp/kit; then echo "kit is zip";
           elif tar -xzf /tmp/kit.bin -C /tmp/kit; then echo "kit is tar.gz";
@@ -41,11 +41,12 @@ jobs:
           node --check /tmp/game.js
       - name: Capture screenshots
         run: |
+          pip install --quiet pillow
           mkdir -p screenshots
           for pair in "01-menu menu" "02-flight flight" "03-rings rings" "04-landing landing"; do
             set -- $pair
             google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=4000 --screenshot="/tmp/$1.png" "file://$GITHUB_WORKSPACE/game/index.html?scene=$2"
-            ffmpeg -y -loglevel error -i "/tmp/$1.png" -q:v 6 "screenshots/$1.jpg"
+            python3 -c "from PIL import Image;Image.open('/tmp/$1.png').convert('RGB').save('screenshots/$1.jpg',quality=82)"
           done
           ls -l screenshots
       - name: Build and verify the dossier
