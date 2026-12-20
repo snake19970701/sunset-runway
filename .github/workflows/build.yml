@@ -30,9 +30,8 @@ jobs:
           elif tar -xf /tmp/kit.bin -C /tmp/kit; then echo "kit is tar";
           else echo "unknown kit format"; exit 1; fi
           find /tmp/kit -type f | sort
-          echo "=== starter/main.ts ==="; cat /tmp/kit/starter/main.ts
-          echo "=== starter/shots.json ==="; cat /tmp/kit/starter/shots.json
-          echo "=== RULES.md ==="; cat /tmp/kit/RULES.md
+          echo "=== starter/main.ts ==="; cat $(find /tmp/kit -path '*starter/main.ts' | head -n 1)
+          echo "=== starter/shots.json ==="; cat $(find /tmp/kit -path '*starter/shots.json' | head -n 1)
           VENDOR=$(find /tmp/kit -path '*vendor/makefun-game.ts' | head -n 1)
           test -n "$VENDOR"
           mkdir -p vendor
