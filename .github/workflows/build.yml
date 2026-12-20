@@ -30,6 +30,9 @@ jobs:
           elif tar -xf /tmp/kit.bin -C /tmp/kit; then echo "kit is tar";
           else echo "unknown kit format"; exit 1; fi
           find /tmp/kit -type f | sort
+          echo "=== starter/main.ts ==="; cat /tmp/kit/starter/main.ts
+          echo "=== starter/shots.json ==="; cat /tmp/kit/starter/shots.json
+          echo "=== RULES.md ==="; cat /tmp/kit/RULES.md
           VENDOR=$(find /tmp/kit -path '*vendor/makefun-game.ts' | head -n 1)
           test -n "$VENDOR"
           mkdir -p vendor
@@ -49,14 +52,14 @@ jobs:
             python3 -c "from PIL import Image;Image.open('/tmp/$1.png').convert('RGB').save('screenshots/$1.jpg',quality=82)"
           done
           ls -l screenshots
-      - name: Build and verify the dossier
-        run: |
-          MAKEFUN_OUTPUT_DIR="$GITHUB_WORKSPACE/output" node main.ts
-          find output -type f | sort
-          cat output/dossier.json
       - name: Commit vendor helper and screenshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add vendor screenshots
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "Add kit vendor helper and game screenshots [skip ci]" && git push; fi
+      - name: Build and verify the dossier
+        run: |
+          MAKEFUN_OUTPUT_DIR="$GITHUB_WORKSPACE/output" node main.ts
+          find output -type f | sort
+          cat output/dossier.json
